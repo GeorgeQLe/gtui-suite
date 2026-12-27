@@ -205,7 +205,7 @@ impl App {
                 KeyCode::Enter => {
                     let cmd = session.input.clone();
                     session.output.push(format!("$ {}", cmd));
-                    session.output.push(self.simulate_command(&cmd));
+                    session.output.push(Self::simulate_command(&session.pod, &cmd));
                     session.input.clear();
                 }
                 KeyCode::Char(c) => {
@@ -238,12 +238,12 @@ impl App {
         self.current_view = View::Shell;
     }
 
-    fn simulate_command(&self, cmd: &str) -> String {
+    fn simulate_command(pod: &str, cmd: &str) -> String {
         match cmd.trim() {
             "ls" => "bin  etc  home  lib  proc  root  sys  tmp  usr  var".to_string(),
             "pwd" => "/".to_string(),
             "whoami" => "root".to_string(),
-            "hostname" => self.pods[self.selected_pod].name.clone(),
+            "hostname" => pod.to_owned(),
             "ps aux" => "PID   USER     TIME  COMMAND\n  1   root     0:05  /app/server".to_string(),
             "df -h" => "Filesystem      Size  Used Avail Use% Mounted on\noverlay         100G   20G   80G  20% /".to_string(),
             "cat /etc/os-release" => "NAME=\"Alpine Linux\"\nVERSION_ID=3.18".to_string(),
@@ -253,5 +253,23 @@ impl App {
 
     pub fn selected_pod_containers(&self) -> &[String] {
         &self.pods[self.selected_pod].containers
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hostname_uses_the_open_session() {
+        let mut app = App::new();
+        app.start_shell(0);
+        let name = app.pods[0].name.clone();
+        app.selected_pod = 1;
+        app.session.as_mut().unwrap().input = "hostname".into();
+        app.handle_key(KeyEvent::from(KeyCode::Enter));
+        let session = app.session.unwrap();
+        assert_eq!(session.output.last(), Some(&name));
+        assert!(session.input.is_empty());
     }
 }

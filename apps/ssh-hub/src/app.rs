@@ -460,10 +460,8 @@ impl App {
                                 let _ = self.refresh();
                             }
                         }
-                        ConfirmAction::Connect(id) => {
-                            let _ = self.db.update_last_connected(id);
-                            self.message = Some("Connecting... (spawning SSH)".to_string());
-                            // In a real implementation, we would spawn SSH here
+                        ConfirmAction::Connect(_) => {
+                            self.error = Some("Not connected: opening SSH sessions is not available yet".to_string());
                         }
                     }
                 }

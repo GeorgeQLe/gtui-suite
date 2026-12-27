@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is **TUI Suite**, a Rust monorepo containing reusable TUI (Terminal User Interface) components and 154 application examples. The project demonstrates production-quality Rust TUI application development with emphasis on code reuse, accessibility, and comprehensive testing.
+This is **TUI Suite**, a Rust monorepo containing reusable TUI (Terminal User Interface) components and 154 application examples. About a third of the apps do their main job, and most of the rest are screens with example data; `README.md` has the status of each one.
 
 **Repository**: https://github.com/georgeqle/tui-suite
 

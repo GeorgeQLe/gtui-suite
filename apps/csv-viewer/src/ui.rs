@@ -78,7 +78,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             let cells: Vec<Cell> = (0..app.data.col_count()).map(|col| {
                 let content = app.data.get_cell(actual_row, col).unwrap_or("");
                 let is_cursor = is_selected && col == app.cursor_col;
-                let is_search_match = app.search_results.contains(&(actual_row, col));
+                let is_search_match = app.is_match(actual_row, col);
 
                 let style = if is_cursor {
                     Style::default().bg(Color::Cyan).fg(Color::Black)

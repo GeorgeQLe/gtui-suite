@@ -1,4 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use md5::{Digest, Md5};
+use sha1::Sha1;
+use sha2::{Sha256, Sha512};
 
 pub struct App {
     pub input: String,
@@ -63,12 +66,17 @@ impl App {
             return;
         }
 
-        // Simple hash calculations (in real app, use proper crypto libraries)
-        self.hashes.push(("MD5".to_string(), simple_hash(&self.input, 32)));
-        self.hashes.push(("SHA-1".to_string(), simple_hash(&self.input, 40)));
-        self.hashes.push(("SHA-256".to_string(), simple_hash(&self.input, 64)));
-        self.hashes.push(("SHA-512".to_string(), simple_hash(&self.input, 128)));
-        self.hashes.push(("CRC32".to_string(), simple_hash(&self.input, 8)));
+        let input = self.input.as_bytes();
+        self.hashes = vec![
+            ("MD5".to_string(), hex(Md5::digest(input))),
+            ("SHA-1".to_string(), hex(Sha1::digest(input))),
+            ("SHA-256".to_string(), hex(Sha256::digest(input))),
+            ("SHA-512".to_string(), hex(Sha512::digest(input))),
+            (
+                "CRC32".to_string(),
+                format!("{:08x}", crc32fast::hash(input)),
+            ),
+        ];
     }
 
     pub fn status_text(&self) -> String {
@@ -85,17 +93,40 @@ impl Default for App {
     }
 }
 
-// Simple demo hash function (not cryptographically secure!)
-fn simple_hash(input: &str, len: usize) -> String {
-    let bytes: Vec<u8> = input.bytes().collect();
-    let mut hash = vec![0u8; len / 2];
-    let hash_len = hash.len();
+fn hex(bytes: impl AsRef<[u8]>) -> String {
+    bytes.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+}
 
-    for (i, &b) in bytes.iter().enumerate() {
-        hash[i % hash_len] ^= b;
-        let next_idx = (i + 1) % hash_len;
-        hash[next_idx] = hash[next_idx].wrapping_add(b);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hashes_match_published_values() {
+        let mut app = App::new();
+        for c in "abc".chars() {
+            app.handle_key(KeyEvent::from(KeyCode::Char(c)));
+        }
+
+        let expected = [
+            ("MD5", "900150983cd24fb0d6963f7d28e17f72"),
+            ("SHA-1", "a9993e364706816aba3e25717850c26c9cd0d89d"),
+            (
+                "SHA-256",
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            ),
+            (
+                "SHA-512",
+                "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a\
+                 2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+            ),
+            ("CRC32", "352441c2"),
+        ];
+        let actual: Vec<(&str, &str)> = app
+            .hashes
+            .iter()
+            .map(|(name, hash)| (name.as_str(), hash.as_str()))
+            .collect();
+        assert_eq!(actual, expected);
     }
-
-    hash.iter().map(|b| format!("{:02x}", b)).collect()
 }

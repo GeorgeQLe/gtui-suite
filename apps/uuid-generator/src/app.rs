@@ -1,5 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use rand::RngCore;
 use std::time::{SystemTime, UNIX_EPOCH};
+use uuid::{Builder, Uuid};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UuidVersion {
@@ -135,11 +137,7 @@ impl App {
             UuidVersion::NanoId => (generate_nanoid(), None),
         };
 
-        let value = if self.uppercase {
-            value.to_uppercase()
-        } else {
-            value
-        };
+        let value = with_case(self.version, value, self.uppercase);
 
         GeneratedId {
             version: self.version,
@@ -150,11 +148,7 @@ impl App {
 
     fn update_case(&mut self) {
         for id in &mut self.generated {
-            if self.uppercase {
-                id.value = id.value.to_uppercase();
-            } else {
-                id.value = id.value.to_lowercase();
-            }
+            id.value = with_case(id.version, std::mem::take(&mut id.value), self.uppercase);
         }
     }
 
@@ -175,51 +169,30 @@ impl Default for App {
     }
 }
 
-// Simple pseudo-random number generator
-fn simple_random() -> u64 {
-    static mut SEED: u64 = 0;
-    unsafe {
-        if SEED == 0 {
-            SEED = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos() as u64;
-        }
-        SEED ^= SEED << 13;
-        SEED ^= SEED >> 7;
-        SEED ^= SEED << 17;
-        SEED
+/// Upper and lower case letters are different characters in a NanoID, so it is never changed.
+fn with_case(version: UuidVersion, value: String, uppercase: bool) -> String {
+    match version {
+        UuidVersion::NanoId => value,
+        _ if uppercase => value.to_uppercase(),
+        UuidVersion::Ulid => value,
+        _ => value.to_lowercase(),
     }
 }
 
-fn random_bytes(len: usize) -> Vec<u8> {
-    (0..len).map(|_| (simple_random() & 0xFF) as u8).collect()
+fn random_bytes<const N: usize>() -> [u8; N] {
+    let mut bytes = [0; N];
+    rand::thread_rng().fill_bytes(&mut bytes);
+    bytes
 }
 
 fn generate_uuid_v4() -> String {
-    let bytes = random_bytes(16);
-    format!(
-        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-4{:01x}{:02x}-{:01x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
-        bytes[0], bytes[1], bytes[2], bytes[3],
-        bytes[4], bytes[5],
-        bytes[6] & 0x0F, bytes[7],
-        (bytes[8] & 0x3F) | 0x80 >> 4, bytes[9],
-        bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
-    )
+    Uuid::new_v4().to_string()
 }
 
 fn generate_uuid_v7(timestamp_ms: u64) -> String {
-    let bytes = random_bytes(10);
-    let ts_bytes = timestamp_ms.to_be_bytes();
-
-    format!(
-        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-7{:01x}{:02x}-{:01x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
-        ts_bytes[2], ts_bytes[3], ts_bytes[4], ts_bytes[5],
-        ts_bytes[6], ts_bytes[7],
-        bytes[0] & 0x0F, bytes[1],
-        (bytes[2] & 0x3F) | 0x80 >> 4, bytes[3],
-        bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9]
-    )
+    Builder::from_unix_timestamp_millis(timestamp_ms, &random_bytes())
+        .into_uuid()
+        .to_string()
 }
 
 fn generate_ulid(timestamp_ms: u64) -> String {
@@ -239,7 +212,7 @@ fn generate_ulid(timestamp_ms: u64) -> String {
     }
 
     // Encode random (last 16 characters)
-    let random = random_bytes(10);
+    let random: [u8; 16] = random_bytes();
     for byte in random {
         result.push(ALPHABET[(byte & 0x1F) as usize] as char);
     }
@@ -250,9 +223,55 @@ fn generate_ulid(timestamp_ms: u64) -> String {
 fn generate_nanoid() -> String {
     const ALPHABET: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
 
-    let bytes = random_bytes(21);
+    let bytes: [u8; 21] = random_bytes();
     bytes
         .iter()
         .map(|b| ALPHABET[(b & 0x3F) as usize] as char)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app(version: UuidVersion) -> App {
+        let mut app = App::new();
+        app.generated.clear();
+        app.version = version;
+        app.count = 100;
+        app.generate();
+        app
+    }
+
+    #[test]
+    fn uuids_are_valid() {
+        for (version, number) in [(UuidVersion::V4Random, 4), (UuidVersion::V7Timestamp, 7)] {
+            for id in app(version).generated {
+                let uuid = Uuid::parse_str(&id.value).expect(&id.value);
+                assert_eq!(id.value.len(), 36);
+                assert_eq!(uuid.get_version_num(), number);
+                assert_eq!(uuid.get_variant(), uuid::Variant::RFC4122);
+            }
+        }
+    }
+
+    #[test]
+    fn ulids_and_nanoids_have_their_full_length() {
+        for (version, length) in [(UuidVersion::Ulid, 26), (UuidVersion::NanoId, 21)] {
+            for id in app(version).generated {
+                assert_eq!(id.value.len(), length);
+            }
+        }
+    }
+
+    #[test]
+    fn changing_case_keeps_nanoids_intact() {
+        let mut app = app(UuidVersion::NanoId);
+        let before: Vec<String> = app.generated.iter().map(|id| id.value.clone()).collect();
+        for _ in 0..2 {
+            app.handle_key(KeyEvent::from(KeyCode::Char('u')));
+        }
+        let after: Vec<String> = app.generated.iter().map(|id| id.value.clone()).collect();
+        assert_eq!(before, after);
+    }
 }

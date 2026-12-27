@@ -7,6 +7,19 @@ const DIGITS: &str = "0123456789";
 const SYMBOLS: &str = "!@#$%^&*()_+-=[]{}|;:,.<>?";
 const AMBIGUOUS: &str = "l1I0O";
 
+const MEMORABLE_WORDS: &[&str] = &[
+    "apple", "banana", "cherry", "dragon", "eagle", "falcon", "galaxy", "harbor", "island",
+    "jungle", "koala", "lemon", "mango", "nebula", "ocean", "phoenix", "quartz", "river",
+    "sunset", "tiger", "ultra", "violet", "winter", "xenon", "yellow", "zenith",
+];
+
+const PASSPHRASE_WORDS: &[&str] = &[
+    "correct", "horse", "battery", "staple", "random", "coffee", "mountain", "river",
+    "sunset", "ocean", "forest", "thunder", "crystal", "diamond", "silver", "golden",
+    "ancient", "modern", "digital", "analog", "cosmic", "stellar", "lunar", "solar",
+];
+const MEMORABLE_NUMBERS: std::ops::Range<u32> = 10..999;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PasswordType {
     Random,
@@ -99,31 +112,27 @@ impl App {
         self.history.push(self.password.clone());
     }
 
+    /// The characters that a random password can contain.
+    fn charset(&self) -> Vec<char> {
+        [
+            (self.include_lowercase, LOWERCASE),
+            (self.include_uppercase, UPPERCASE),
+            (self.include_digits, DIGITS),
+            (self.include_symbols, SYMBOLS),
+        ]
+        .iter()
+        .filter(|(included, _)| *included)
+        .flat_map(|(_, chars)| chars.chars())
+        .filter(|c| !self.exclude_ambiguous || !AMBIGUOUS.contains(*c))
+        .collect()
+    }
+
     fn generate_random(&self) -> String {
-        let mut charset = String::new();
-
-        if self.include_lowercase {
-            charset.push_str(LOWERCASE);
-        }
-        if self.include_uppercase {
-            charset.push_str(UPPERCASE);
-        }
-        if self.include_digits {
-            charset.push_str(DIGITS);
-        }
-        if self.include_symbols {
-            charset.push_str(SYMBOLS);
-        }
-
-        if self.exclude_ambiguous {
-            charset = charset.chars().filter(|c| !AMBIGUOUS.contains(*c)).collect();
-        }
-
+        let charset = self.charset();
         if charset.is_empty() {
             return "Enable at least one character type".to_string();
         }
 
-        let charset: Vec<char> = charset.chars().collect();
         let mut rng = rand::thread_rng();
 
         (0..self.length)
@@ -133,18 +142,12 @@ impl App {
 
     fn generate_memorable(&self) -> String {
         // Generate pattern like: Word123!
-        let words = ["apple", "banana", "cherry", "dragon", "eagle", "falcon",
-                     "galaxy", "harbor", "island", "jungle", "koala", "lemon",
-                     "mango", "nebula", "ocean", "phoenix", "quartz", "river",
-                     "sunset", "tiger", "ultra", "violet", "winter", "xenon",
-                     "yellow", "zenith"];
-
         let mut rng = rand::thread_rng();
-        let word = words[rng.gen_range(0..words.len())];
+        let word = MEMORABLE_WORDS[rng.gen_range(0..MEMORABLE_WORDS.len())];
         let mut result: String = word.chars().next().unwrap().to_uppercase().collect();
         result.push_str(&word[1..]);
 
-        let num: u32 = rng.gen_range(10..999);
+        let num: u32 = rng.gen_range(MEMORABLE_NUMBERS);
         result.push_str(&num.to_string());
 
         let symbols: Vec<char> = SYMBOLS.chars().collect();
@@ -161,43 +164,37 @@ impl App {
     }
 
     fn generate_passphrase(&self) -> String {
-        let words = ["correct", "horse", "battery", "staple", "random", "coffee",
-                     "mountain", "river", "sunset", "ocean", "forest", "thunder",
-                     "crystal", "diamond", "silver", "golden", "ancient", "modern",
-                     "digital", "analog", "cosmic", "stellar", "lunar", "solar"];
-
         let mut rng = rand::thread_rng();
         let selected: Vec<&str> = (0..self.word_count)
-            .map(|_| words[rng.gen_range(0..words.len())])
+            .map(|_| PASSPHRASE_WORDS[rng.gen_range(0..PASSPHRASE_WORDS.len())])
             .collect();
 
         selected.join(&self.word_separator)
     }
 
+    /// How many bits of randomness went into the password.
+    ///
+    /// This depends on the number of possible passwords, not on how the result looks: a phrase
+    /// of four words from a list of 24 is long, but there are only 24^4 of them.
+    fn entropy_bits(&self) -> f64 {
+        let bits = |choices: usize| (choices.max(1) as f64).log2();
+        match self.password_type {
+            PasswordType::Random => self.length as f64 * bits(self.charset().len()),
+            PasswordType::Pin => self.length as f64 * bits(10),
+            PasswordType::Memorable => {
+                bits(MEMORABLE_WORDS.len()) + bits(MEMORABLE_NUMBERS.len()) + bits(SYMBOLS.len())
+            }
+            PasswordType::Passphrase => self.word_count as f64 * bits(PASSPHRASE_WORDS.len()),
+        }
+    }
+
     fn calculate_strength(&self) -> PasswordStrength {
-        let len = self.password.len();
-        let has_lower = self.password.chars().any(|c| c.is_lowercase());
-        let has_upper = self.password.chars().any(|c| c.is_uppercase());
-        let has_digit = self.password.chars().any(|c| c.is_ascii_digit());
-        let has_symbol = self.password.chars().any(|c| SYMBOLS.contains(c));
-
-        let char_types = [has_lower, has_upper, has_digit, has_symbol]
-            .iter()
-            .filter(|&&b| b)
-            .count();
-
-        let entropy = len * char_types;
-
-        if entropy < 20 {
-            PasswordStrength::VeryWeak
-        } else if entropy < 40 {
-            PasswordStrength::Weak
-        } else if entropy < 60 {
-            PasswordStrength::Medium
-        } else if entropy < 80 {
-            PasswordStrength::Strong
-        } else {
-            PasswordStrength::VeryStrong
+        match self.entropy_bits() {
+            bits if bits < 28.0 => PasswordStrength::VeryWeak,
+            bits if bits < 45.0 => PasswordStrength::Weak,
+            bits if bits < 60.0 => PasswordStrength::Medium,
+            bits if bits < 80.0 => PasswordStrength::Strong,
+            _ => PasswordStrength::VeryStrong,
         }
     }
 
@@ -212,7 +209,7 @@ impl App {
                 self.generate();
             }
             KeyCode::Char('c') => {
-                self.status_message = Some("Password copied to clipboard!".to_string());
+                self.status_message = Some("Copying is not available yet".to_string());
             }
             KeyCode::Char('t') => {
                 self.cycle_type();
@@ -284,5 +281,42 @@ impl App {
 impl Default for App {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn strength(password_type: PasswordType, length: usize) -> PasswordStrength {
+        let mut app = App::new();
+        app.password_type = password_type;
+        app.length = length;
+        app.generate();
+        app.strength
+    }
+
+    #[test]
+    fn strength_reflects_the_number_of_possible_passwords() {
+        use PasswordStrength::*;
+        assert_eq!(strength(PasswordType::Random, 16), VeryStrong);
+        assert_eq!(strength(PasswordType::Random, 8), Medium);
+        assert_eq!(strength(PasswordType::Pin, 4), VeryWeak);
+        assert_eq!(strength(PasswordType::Memorable, 16), VeryWeak);
+        assert_eq!(strength(PasswordType::Passphrase, 16), VeryWeak);
+    }
+
+    #[test]
+    fn random_passwords_use_the_enabled_characters_only() {
+        let mut app = App::new();
+        app.include_symbols = false;
+        app.include_uppercase = false;
+        app.length = 64;
+        app.generate();
+        assert_eq!(app.password.len(), 64);
+        assert!(app
+            .password
+            .chars()
+            .all(|c| (c.is_ascii_lowercase() || c.is_ascii_digit()) && !AMBIGUOUS.contains(c)));
     }
 }

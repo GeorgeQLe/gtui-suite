@@ -20,6 +20,8 @@ pub struct App {
     pub algorithm: Box<dyn SrsAlgorithm>,
     pub editing: bool,
     pub input_buffer: String,
+    /// Front of the card being added, while its back is typed.
+    pub card_front: String,
     pub input_field: InputField,
     pub message: Option<String>,
     pub show_help: bool,
@@ -48,8 +50,10 @@ impl App {
         if let Some(parent) = db_path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let db = Database::open(&db_path)?;
+        Self::with_database(Database::open(&db_path)?, config)
+    }
 
+    fn with_database(db: Database, config: Config) -> anyhow::Result<Self> {
         let algorithm = get_algorithm(&config.algorithm.default_algorithm);
 
         let mut app = Self {
@@ -65,6 +69,7 @@ impl App {
             algorithm,
             editing: false,
             input_buffer: String::new(),
+            card_front: String::new(),
             input_field: InputField::None,
             message: None,
             show_help: false,
@@ -216,17 +221,18 @@ impl App {
                 }
             }
             InputField::CardFront => {
-                // Store front, prompt for back
-                self.input_field = InputField::CardBack;
+                if !self.input_buffer.is_empty() {
+                    self.card_front = std::mem::take(&mut self.input_buffer);
+                    self.input_field = InputField::CardBack;
+                }
                 return; // Don't clear editing state
             }
             InputField::CardBack => {
                 if let Some(deck) = self.selected_deck() {
-                    // Create card with stored front
-                    let front = "TODO: Store front temporarily".to_string();
-                    let card = Card::new_basic(deck.id, front, &self.input_buffer);
+                    let card = Card::new_basic(deck.id, &self.card_front, &self.input_buffer);
                     if self.db.insert_card(&card).is_ok() {
                         self.message = Some("Card created".to_string());
+                        let _ = self.refresh_decks();
                     }
                 }
             }
@@ -309,5 +315,33 @@ impl App {
         self.current_schedule = None;
         self.view = View::DeckList;
         let _ = self.refresh_decks();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn press(app: &mut App, keys: &str) {
+        for c in keys.chars() {
+            let code = if c == '\n' { KeyCode::Enter } else { KeyCode::Char(c) };
+            app.handle_key(KeyEvent::from(code));
+        }
+    }
+
+    #[test]
+    fn new_card_keeps_both_sides() {
+        let db = Database::in_memory().unwrap();
+        let deck = Deck::new("Capitals");
+        db.insert_deck(&deck).unwrap();
+        let mut app = App::with_database(db, Config::default()).unwrap();
+
+        press(&mut app, "baItaly\nRome\n");
+
+        let cards = app.db.get_cards_for_deck(deck.id).unwrap();
+        assert_eq!(cards.len(), 1);
+        assert_eq!(cards[0].front, "Italy");
+        assert_eq!(cards[0].back, "Rome");
+        assert!(!app.editing);
     }
 }

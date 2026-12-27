@@ -38,7 +38,13 @@ fn main() -> Result<()> {
 
 fn run_app<B: ratatui::backend::Backend>(terminal: &mut Terminal<B>, app: &mut App) -> Result<()> {
     loop {
-        terminal.draw(|f| ui::draw(f, app))?;
+        terminal.draw(|f| {
+            ui::draw(f, app);
+            // Without /proc the list of processes is a built-in example.
+            if cfg!(not(target_os = "linux")) {
+                demo_label::render(f);
+            }
+        })?;
 
         let timeout = Duration::from_millis(app.config.refresh_ms());
         if event::poll(timeout)? {

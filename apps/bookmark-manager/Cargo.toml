@@ -8,6 +8,7 @@ authors.workspace = true
 description = "TUI bookmark organizer for browser bookmarks"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

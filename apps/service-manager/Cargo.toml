@@ -8,6 +8,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+demo-label = { workspace = true }
 
 ratatui = { workspace = true }
 crossterm = { workspace = true }

@@ -6,6 +6,7 @@ license.workspace = true
 description = "Redis Streams and Pub/Sub monitoring TUI"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 serde = { workspace = true }

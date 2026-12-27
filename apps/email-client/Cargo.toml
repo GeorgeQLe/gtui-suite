@@ -6,6 +6,7 @@ license.workspace = true
 description = "Email client TUI with IMAP/SMTP support"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 rusqlite = { workspace = true }

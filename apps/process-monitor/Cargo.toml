@@ -5,6 +5,7 @@ edition = "2021"
 description = "Linux process monitor with cgroup/namespace awareness"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 serde = { workspace = true }

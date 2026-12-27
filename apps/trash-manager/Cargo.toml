@@ -8,6 +8,7 @@ authors.workspace = true
 description = "TUI system trash/recycle bin manager"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

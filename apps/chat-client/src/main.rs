@@ -44,7 +44,10 @@ async fn run_app(
     app: &mut App,
 ) -> Result<()> {
     loop {
-        terminal.draw(|f| ui::render(f, app))?;
+        terminal.draw(|f| {
+            ui::render(f, app);
+            demo_label::render(f);
+        })?;
 
         if event::poll(Duration::from_millis(100))? {
             if let Event::Key(key) = event::read()? {

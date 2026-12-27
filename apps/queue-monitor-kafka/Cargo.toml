@@ -6,6 +6,7 @@ license.workspace = true
 description = "Kafka cluster monitoring and management TUI"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 serde = { workspace = true }

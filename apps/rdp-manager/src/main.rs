@@ -21,7 +21,10 @@ async fn main() -> Result<()> {
 
 async fn run_app<B: Backend>(terminal: &mut Terminal<B>, mut app: App) -> Result<()> {
     loop {
-        terminal.draw(|f| ui::render(f, &app))?;
+        terminal.draw(|f| {
+            ui::render(f, &app);
+            demo_label::render(f);
+        })?;
         if event::poll(Duration::from_millis(100))? {
             if let Event::Key(k) = event::read()? { if k.kind == KeyEventKind::Press && app.handle_key(k) { break; } }
         }

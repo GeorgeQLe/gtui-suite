@@ -41,7 +41,10 @@ async fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> Resul
     let tick_rate = Duration::from_millis(100);
 
     loop {
-        terminal.draw(|frame| ui::render(frame, app))?;
+        terminal.draw(|frame| {
+            ui::render(frame, app);
+            demo_label::render(frame);
+        })?;
 
         if event::poll(tick_rate)? {
             if let Event::Key(key) = event::read()? {

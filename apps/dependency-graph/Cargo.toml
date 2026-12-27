@@ -8,6 +8,7 @@ authors.workspace = true
 description = "TUI project dependency tree visualizer"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

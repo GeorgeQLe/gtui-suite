@@ -8,6 +8,7 @@ authors.workspace = true
 description = "User and group management"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

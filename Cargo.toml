@@ -9,6 +9,7 @@ members = [
     "crates/tui-shell",
     "crates/tui-testing",
     "crates/tui-plugins",
+    "crates/demo-label",
 
     # Tier 1: Simple apps
     "apps/habit-tracker",
@@ -249,3 +250,4 @@ tui-keybinds = { path = "crates/tui-keybinds" }
 tui-shell = { path = "crates/tui-shell" }
 tui-testing = { path = "crates/tui-testing" }
 tui-plugins = { path = "crates/tui-plugins" }
+demo-label = { path = "crates/demo-label" }

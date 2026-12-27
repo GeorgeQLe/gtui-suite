@@ -5,6 +5,7 @@ edition = "2021"
 description = "TUI RSS/Atom feed reader"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Local DNS server configuration (dnsmasq, bind)"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

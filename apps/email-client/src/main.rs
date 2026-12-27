@@ -49,7 +49,10 @@ async fn run_app(
     let mut last_check = std::time::Instant::now();
 
     loop {
-        terminal.draw(|f| ui::render(f, app))?;
+        terminal.draw(|f| {
+            ui::render(f, app);
+            demo_label::render(f);
+        })?;
 
         // Auto-check for new mail
         if last_check.elapsed() >= Duration::from_secs(60) {

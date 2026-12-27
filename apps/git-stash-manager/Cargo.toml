@@ -5,6 +5,7 @@ edition = "2021"
 description = "TUI git stash management with preview and partial apply"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

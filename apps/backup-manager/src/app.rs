@@ -360,9 +360,8 @@ impl App {
                                 let _ = self.refresh();
                             }
                         }
-                        ConfirmAction::RunBackup(id) => {
-                            self.message = Some(format!("Starting backup for profile {}...", &id[..8.min(id.len())]));
-                            // In a real implementation, we would spawn the backup process here
+                        ConfirmAction::RunBackup(_) => {
+                            self.error = Some("No backup was made: running backups is not available yet".to_string());
                         }
                     }
                 }

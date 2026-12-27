@@ -107,9 +107,9 @@ impl App {
             task_id: task.id,
             started_at: Utc::now(),
             finished_at: Some(Utc::now()),
-            status: RunStatus::Success,
-            exit_code: Some(0),
-            output: format!("Simulated run of: {}", task.command),
+            status: RunStatus::Cancelled,
+            exit_code: None,
+            output: format!("Not run, commands are not executed yet: {}", task.command),
         };
 
         let _ = self.db.insert_run(&run);
@@ -119,7 +119,7 @@ impl App {
         task.update_next_run();
         let _ = self.db.update_task(task);
 
-        self.message = Some(format!("Ran: {}", task.name));
+        self.message = Some(format!("{} is due, but commands are not executed yet", task.name));
         self.refresh();
     }
 

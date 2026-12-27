@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Track active network connections"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

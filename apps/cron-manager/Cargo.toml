@@ -5,6 +5,7 @@ edition = "2021"
 description = "TUI crontab editor with human-readable descriptions"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

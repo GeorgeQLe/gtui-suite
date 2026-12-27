@@ -6,6 +6,7 @@ description = "Generate interactive wizards that produce scripts and configs"
 license = "MIT"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

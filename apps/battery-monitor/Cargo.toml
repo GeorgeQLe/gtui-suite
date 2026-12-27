@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Detailed battery stats and health"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

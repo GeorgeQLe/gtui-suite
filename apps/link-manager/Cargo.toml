@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Manage symlinks and hardlinks"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

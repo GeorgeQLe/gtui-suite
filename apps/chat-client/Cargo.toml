@@ -6,6 +6,7 @@ license.workspace = true
 description = "Multi-protocol chat client TUI (IRC, Matrix, Discord)"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 rusqlite = { workspace = true }

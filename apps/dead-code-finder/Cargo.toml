@@ -8,6 +8,7 @@ authors.workspace = true
 description = "TUI unused code paths and exports identifier"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

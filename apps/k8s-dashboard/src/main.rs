@@ -47,7 +47,10 @@ async fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> Resul
     let refresh_interval = Duration::from_secs(app.config.display.refresh_secs);
 
     loop {
-        terminal.draw(|frame| ui::render(frame, app))?;
+        terminal.draw(|frame| {
+            ui::render(frame, app);
+            demo_label::render(frame);
+        })?;
 
         if event::poll(tick_rate)? {
             if let Event::Key(key) = event::read()? {

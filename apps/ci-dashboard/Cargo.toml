@@ -6,6 +6,7 @@ description = "Multi-CI system dashboard with unified interface"
 license = "MIT"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

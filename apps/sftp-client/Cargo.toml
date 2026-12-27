@@ -8,6 +8,7 @@ authors.workspace = true
 description = "SFTP file browser"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

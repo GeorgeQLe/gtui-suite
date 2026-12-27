@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Track and alert on OOM killer activity"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

@@ -34,7 +34,13 @@ fn main() -> Result<()> {
 
 fn run_app<B: ratatui::backend::Backend>(terminal: &mut Terminal<B>, app: &mut App) -> Result<()> {
     loop {
-        terminal.draw(|f| ui::draw(f, app))?;
+        terminal.draw(|f| {
+            ui::draw(f, app);
+            // Without systemd the list of services is a built-in example.
+            if cfg!(not(target_os = "linux")) {
+                demo_label::render(f);
+            }
+        })?;
         if event::poll(Duration::from_millis(500))? {
             if let Event::Key(key) = event::read()? {
                 if app.can_quit() && key.code == crossterm::event::KeyCode::Char('q') {

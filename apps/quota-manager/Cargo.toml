@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Disk quota management interface"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

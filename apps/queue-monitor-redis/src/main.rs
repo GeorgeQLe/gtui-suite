@@ -49,7 +49,10 @@ async fn run_app(
     let mut last_refresh = std::time::Instant::now();
 
     loop {
-        terminal.draw(|f| ui::render(f, app))?;
+        terminal.draw(|f| {
+            ui::render(f, app);
+            demo_label::render(f);
+        })?;
 
         // Auto-refresh
         if app.auto_refresh && last_refresh.elapsed() >= Duration::from_secs(app.config.display.refresh_secs) {

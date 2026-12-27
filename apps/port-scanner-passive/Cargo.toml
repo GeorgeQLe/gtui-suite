@@ -5,6 +5,7 @@ edition = "2021"
 description = "Passive network discovery without active probing"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }

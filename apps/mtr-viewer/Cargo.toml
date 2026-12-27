@@ -8,6 +8,7 @@ authors.workspace = true
 description = "Enhanced MTR/traceroute visualization"
 
 [dependencies]
+demo-label = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 tokio = { workspace = true }
